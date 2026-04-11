@@ -29,6 +29,7 @@ services:
       - "pve-core.lan:10.199.1.21"
       - "pve-media.lan:10.199.1.101"
       - "pve-iot.lan:10.199.1.24"
+      - "pve-net.lan:10.199.1.205"
       # host.docker.internal resolves to the Docker bridge gateway so the
       # container can reach a host-side Chrome at --remote-debugging-port=9222
       # (bowser skill CDP escape hatch for headed/visible browser sessions).
