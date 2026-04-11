@@ -1,0 +1,38 @@
+services:
+  agentbox:
+    build: .
+    image: agentbox
+    volumes:
+      # Project directory — set WORK_DIR or defaults to wherever compose is run from
+      - ${WORK_DIR:-.}:/work
+      # Claude Code state: credentials, sessions, memory, history, settings.
+      # Shared RW with host so auth persists across container restarts.
+      - ${HOME}/.claude:/home/claude/.claude
+      - ${HOME}/.claude.json:/home/claude/.claude.json
+      # Git and SSH identity — read-only; host file modes (600/700) are preserved.
+      - ${HOME}/.pi:/home/claude/.pi
+      - ${HOME}/.gitconfig:/home/claude/.gitconfig:ro
+      - ${HOME}/.ssh:/home/claude/.ssh:ro
+      # pi-coding-agent extensions vendored from disler/pi-vs-claude-code
+      - ./pi-ext:/home/claude/pi-ext
+      # My own pi-coding-agent extensions (editable)
+      - ./src:/home/claude/src
+    environment:
+      - LOCAL_UID=${LOCAL_UID:-1000}
+      - LOCAL_GID=${LOCAL_GID:-1000}
+    dns_search: "lan"  # suppress inherited host search domains; allow short names (pve → pve.lan)
+    extra_hosts:
+      # .lan hostnames are resolved via mDNS on the host but Docker's DNS
+      # mangles them (search domain appends home.kuhl.at). Pin them explicitly.
+      - "pve.lan:10.199.1.12"
+      - "pve-files.lan:10.199.1.102"
+      - "pve-core.lan:10.199.1.21"
+      - "pve-media.lan:10.199.1.101"
+      - "pve-iot.lan:10.199.1.24"
+      # host.docker.internal resolves to the Docker bridge gateway so the
+      # container can reach a host-side Chrome at --remote-debugging-port=9222
+      # (bowser skill CDP escape hatch for headed/visible browser sessions).
+      - "host.docker.internal:host-gateway"
+    stdin_open: true
+    tty: true
+    working_dir: /work
