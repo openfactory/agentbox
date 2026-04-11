@@ -1,0 +1,13 @@
+{
+  "name": "agentbox-custom-extensions",
+  "private": true,
+  "type": "module",
+  "description": "My own pi-coding-agent extensions",
+  "devDependencies": {
+    "@mariozechner/pi-coding-agent": "*",
+    "@mariozechner/pi-tui": "*"
+  },
+  "dependencies": {
+    "minimatch": "^10.2.5"
+  }
+}
