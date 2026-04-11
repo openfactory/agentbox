@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+# Launch Chrome (Flatpak) with CDP remote debugging enabled.
+# Chrome ignores --remote-debugging-address in headed mode and always
+# binds to 127.0.0.1, so socat proxies from the Docker bridge gateway
+# IP -> 127.0.0.1 so containers can reach the CDP port.
+
+CDP_PORT=9222
+
+# Detect the agentbox Docker network gateway IP
+DOCKER_GW=$(docker network inspect agentbox_default \
+  --format '{{range .IPAM.Config}}{{.Gateway}}{{end}}' 2>/dev/null)
+
+# Kill any leftover socat proxy for this port
+pkill -f "socat.*TCP-LISTEN:${CDP_PORT}" 2>/dev/null
+
+flatpak run com.google.Chrome \
+  --remote-debugging-port=${CDP_PORT} \
+  --remote-debugging-address=127.0.0.1 \
+  --user-data-dir=/tmp/agentbox-cdp \
+  "$@" &
+CHROME_PID=$!
+
+# Wait for Chrome to open the CDP socket, then start the proxy
+if [ -n "$DOCKER_GW" ]; then
+  for i in $(seq 1 20); do
+    if /usr/sbin/ss -tlnp 2>/dev/null | grep -q "127.0.0.1:${CDP_PORT}"; then
+      socat TCP-LISTEN:${CDP_PORT},bind=${DOCKER_GW},fork,reuseaddr \
+            TCP:127.0.0.1:${CDP_PORT} &
+      echo "CDP proxy ready on ${DOCKER_GW}:${CDP_PORT} (agentbox_default gateway)"
+      break
+    fi
+    sleep 0.5
+  done
+else
+  echo "Warning: agentbox_default network not found, skipping Docker proxy" >&2
+fi
+
+wait $CHROME_PID
+pkill -f "socat.*TCP-LISTEN:${CDP_PORT}" 2>/dev/null
