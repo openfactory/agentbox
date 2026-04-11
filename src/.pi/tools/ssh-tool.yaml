@@ -1,0 +1,73 @@
+# ssh-tool configuration
+#
+# Lookup order (first found wins):
+#   1. {cwd}/.pi/tools/ssh-tool.yaml   ← project-local
+#   2. ~/.pi/tools/ssh-tool.yaml       ← global fallback
+#
+# safe_commands: extra commands added on top of the built-in default safe list.
+#   Any command starting with one of these strings is allowed without
+#   interactive confirmation.
+#
+# hosts.<pattern>:
+#   Keys are minimatch glob patterns matched against the SSH target (hostname or
+#   alias). Every entry whose pattern matches contributes its commands — matches
+#   STACK, so a host can inherit from multiple entries at once.
+#
+#   extend:   additional safe commands for matched hosts (on top of safe_commands)
+#   override: replace the ENTIRE safe list for matched hosts (ignores safe_commands)
+
+safe_commands:
+  # Additional global safe commands beyond the built-in defaults.
+  - "pvectl"
+  - "pvesh get"
+  - "pvesh ls"
+
+hosts:
+  # Keys are glob patterns (minimatch). Every entry whose pattern matches the
+  # connect target contributes its `extend:` list — matches stack.
+  # Example: connecting to pve-files.lan picks up pve*.lan ∪ pve-*.lan ∪ pve-files.lan.
+
+  # ── All Proxmox nodes (hypervisor + workers) ──────────────────────────────
+  # Matches: pve.lan, pve-files.lan, pve-core.lan, pve-media.lan, pve-iot.lan
+  "pve*.lan":
+    extend:
+      - "pveversion"
+      - "pvenode config"
+      - "pvenode task list"
+      - "pvenode task log"
+      - "pvesh get /nodes"
+      - "pvesh get /cluster"
+      - "pvesh get /cluster/status"
+      - "pvesh get /cluster/resources"
+
+  # ── Worker nodes only (excludes pve.lan — note the dash) ──────────────────
+  # Matches: pve-files.lan, pve-core.lan, pve-media.lan, pve-iot.lan
+  "pve-*.lan":
+    extend:
+      - "qm list"
+      - "qm status"
+      - "pct list"
+      - "pct status"
+      - "systemctl status"
+      - "journalctl -u"
+
+  # ── Node-specific additions (exact match, stacks on top of globs above) ───
+
+  # File / storage node — ZFS and Proxmox storage management
+  pve-files.lan:
+    extend:
+      - "pvesm list"
+      - "pvesm status"
+      - "pvesm scan nfs"
+      - "zfs list"
+      - "zfs get"
+      - "zpool list"
+      - "zpool status"
+      - "zpool history"
+
+  # Media node — Docker workloads
+  pve-media.lan:
+    extend:
+      - "docker ps"
+      - "docker compose ps"
+      - "docker compose logs --tail 50"
