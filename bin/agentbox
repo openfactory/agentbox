@@ -1,13 +1,19 @@
 #!/usr/bin/env bash
 # Start an agentbox container.
-# Usage: agentbox [WORK_DIR]
+# Usage: agentbox <claude|pi|bash> [WORK_DIR]
 #   WORK_DIR  directory to mount at /work (default: current directory)
 
 SCRIPT_DIR="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
 PROJECT_DIR="$(dirname "$SCRIPT_DIR")"
 COMPOSE_FILE="$PROJECT_DIR/docker-compose.yml"
 
-WORK_DIR="${1:-$PWD}"
+MODE="${1}"
+case "$MODE" in
+  claude|pi|bash) ;;
+  *) echo "Usage: agentbox <claude|pi|bash> [WORK_DIR]" >&2; exit 1 ;;
+esac
+
+WORK_DIR="${2:-$PWD}"
 
 # Resolve to absolute path
 WORK_DIR="$(cd "$WORK_DIR" && pwd)"
@@ -16,4 +22,4 @@ exec env \
   WORK_DIR="$WORK_DIR" \
   LOCAL_UID="$(id -u)" \
   LOCAL_GID="$(id -g)" \
-  docker compose -f "$COMPOSE_FILE" run --rm agentbox
+  docker compose -f "$COMPOSE_FILE" run --rm agentbox "$MODE"
