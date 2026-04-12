@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# Start an agentbox container.
+# Usage: agentbox [WORK_DIR]
+#   WORK_DIR  directory to mount at /work (default: current directory)
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+COMPOSE_FILE="$(dirname "$SCRIPT_DIR")/docker-compose.yml"
+
+WORK_DIR="${1:-$PWD}"
+
+# Resolve to absolute path
+WORK_DIR="$(cd "$WORK_DIR" && pwd)"
+
+exec env \
+  WORK_DIR="$WORK_DIR" \
+  LOCAL_UID="$(id -u)" \
+  LOCAL_GID="$(id -g)" \
+  docker compose -f "$COMPOSE_FILE" run --rm agentbox
