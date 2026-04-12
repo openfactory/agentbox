@@ -17,6 +17,13 @@ services:
       - ./pi-ext:/home/claude/pi-ext
       # My own pi-coding-agent extensions (editable)
       - ./src:/home/claude/src
+    env_file:
+      # Project-level secrets (API keys etc.) — always loaded if present
+      - path: .secrets
+        required: false
+      # Per-project secrets in the mounted workdir — loaded when present
+      - path: ${WORK_DIR:-.}/.secrets
+        required: false
     environment:
       - LOCAL_UID=${LOCAL_UID:-1000}
       - LOCAL_GID=${LOCAL_GID:-1000}
