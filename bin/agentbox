@@ -4,15 +4,21 @@
 #   WORK_DIR  directory to mount at /work (default: current directory)
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-COMPOSE_FILE="$(dirname "$SCRIPT_DIR")/docker-compose.yml"
+PROJECT_DIR="$(dirname "$SCRIPT_DIR")"
+COMPOSE_FILE="$PROJECT_DIR/docker-compose.yml"
 
 WORK_DIR="${1:-$PWD}"
 
 # Resolve to absolute path
 WORK_DIR="$(cd "$WORK_DIR" && pwd)"
 
+# Build --env-file args: project-level secrets, then workdir secrets (if present)
+ENV_FILE_ARGS=()
+[ -f "$PROJECT_DIR/.secrets" ] && ENV_FILE_ARGS+=(--env-file "$PROJECT_DIR/.secrets")
+[ -f "$WORK_DIR/.secrets" ]    && ENV_FILE_ARGS+=(--env-file "$WORK_DIR/.secrets")
+
 exec env \
   WORK_DIR="$WORK_DIR" \
   LOCAL_UID="$(id -u)" \
   LOCAL_GID="$(id -g)" \
-  docker compose -f "$COMPOSE_FILE" run --rm agentbox
+  docker compose -f "$COMPOSE_FILE" run --rm "${ENV_FILE_ARGS[@]}" agentbox
