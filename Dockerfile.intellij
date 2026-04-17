@@ -1,0 +1,49 @@
+FROM agentbox
+
+ARG IDEA_TARBALL=dist/ideaIU-2025.3.1.tar.gz
+
+USER root
+
+# AWT/font libs needed by the headless JBR; openssh-server for Gateway SSH link.
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    fontconfig \
+    libfreetype6 \
+    libxi6 \
+    libxtst6 \
+    libxrender1 \
+    openssh-server \
+    && rm -rf /var/lib/apt/lists/* \
+    && mkdir -p /var/run/sshd \
+    && ssh-keygen -A
+
+# sshd config: pubkey-only, claude user only, authorized_keys assembled by
+# entrypoint into a writable path (the mounted ~/.ssh is read-only).
+RUN printf 'Port 22\n\
+PermitRootLogin no\n\
+PasswordAuthentication no\n\
+PubkeyAuthentication yes\n\
+AllowUsers claude\n\
+AuthorizedKeysFile /home/claude/.ssh-authkeys/authorized_keys\n\
+AcceptEnv LANG LC_*\n\
+X11Forwarding no\n\
+PrintMotd no\n' > /etc/ssh/sshd_config.d/agentbox.conf
+
+# Install pre-downloaded IntelliJ IDEA Ultimate
+COPY ${IDEA_TARBALL} /tmp/idea.tar.gz
+RUN tar xzf /tmp/idea.tar.gz -C /opt/ \
+    && ln -s /opt/idea-IU-* /opt/idea \
+    && rm /tmp/idea.tar.gz
+
+# Redirect IDE state to bind-mountable paths.
+# Appending to idea.properties is correct — last definition wins in Java properties.
+RUN printf '\
+idea.config.path=/home/claude/.config/JetBrains/IntelliJIdea\n\
+idea.system.path=/work/.idea-server-cache\n\
+idea.log.path=/work/.idea-server-cache/log\n\
+idea.plugins.path=/home/claude/.config/JetBrains/IntelliJIdea/plugins\n' \
+    >> /opt/idea/bin/idea.properties
+
+RUN mkdir -p /home/claude/.config/JetBrains /home/claude/.cache/JetBrains \
+    && chown -R claude:claude /home/claude/.config/JetBrains /home/claude/.cache/JetBrains
+
+ENV IDEA_PROPERTIES=/opt/idea/bin/idea.properties

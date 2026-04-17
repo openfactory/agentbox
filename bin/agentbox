@@ -9,8 +9,8 @@ COMPOSE_FILE="$PROJECT_DIR/docker-compose.yml"
 
 MODE="${1}"
 case "$MODE" in
-  claude|pi|bash) ;;
-  *) echo "Usage: agentbox <claude|pi|bash> [WORK_DIR]" >&2; exit 1 ;;
+  claude|pi|bash|idea) ;;
+  *) echo "Usage: agentbox <claude|pi|bash|idea> [WORK_DIR]" >&2; exit 1 ;;
 esac
 
 WORK_DIR="${2:-$PWD}"
@@ -18,8 +18,26 @@ WORK_DIR="${2:-$PWD}"
 # Resolve to absolute path
 WORK_DIR="$(cd "$WORK_DIR" && pwd)"
 
-exec env \
-  WORK_DIR="$WORK_DIR" \
-  LOCAL_UID="$(id -u)" \
-  LOCAL_GID="$(id -g)" \
-  docker compose -f "$COMPOSE_FILE" run --rm agentbox "$MODE"
+if [ "$MODE" = "idea" ]; then
+  # Pre-create bind-mount targets so Docker doesn't create them as root,
+  # which would make the IntelliJ process unable to write lock/config files.
+  mkdir -p "$HOME/.config/JetBrains"
+  mkdir -p "$WORK_DIR/.idea-server-cache"
+
+  exec env \
+    WORK_DIR="$WORK_DIR" \
+    LOCAL_UID="$(id -u)" \
+    LOCAL_GID="$(id -g)" \
+    docker compose \
+      -f "$COMPOSE_FILE" \
+      -f "$PROJECT_DIR/docker-compose.intellij.yml" \
+      run --rm --service-ports agentbox-idea \
+      /opt/idea/bin/remote-dev-server.sh run /work \
+        --ssh-link-host localhost --ssh-link-port 2222 --ssh-link-user claude
+else
+  exec env \
+    WORK_DIR="$WORK_DIR" \
+    LOCAL_UID="$(id -u)" \
+    LOCAL_GID="$(id -g)" \
+    docker compose -f "$COMPOSE_FILE" run --rm agentbox "$MODE"
+fi

@@ -1,0 +1,18 @@
+services:
+  agentbox-idea:
+    extends:
+      file: docker-compose.yml
+      service: agentbox
+    image: agentbox-idea
+    build:
+      context: .
+      dockerfile: Dockerfile.intellij
+    shm_size: 512m
+    ports:
+      # sshd inside the container — Gateway connects via the --ssh-link-* args
+      # printed by remote-dev-server and tunnels the dynamic backend port over SSH.
+      - "2222:22"
+    volumes:
+      # JetBrains config, license, settings, plugins — persisted across restarts
+      # :z relabels for SELinux (needed on Fedora for socket creation inside the mount)
+      - ${HOME}/.config/JetBrains:/home/claude/.config/JetBrains:z
