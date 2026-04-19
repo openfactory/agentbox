@@ -47,6 +47,17 @@ just build-idea      # IntelliJ variant — downloads the IDEA Ultimate tarball 
 
 The first base build takes a few minutes (Linuxbrew + Node + Python + Docker CLI + other tools + Claude Code). `docker compose build` works too if you don't want to use `just`.
 
+### Or: pull the prebuilt base image
+
+The base image is published to GHCR on every push to `main` and on `v*` tags:
+
+```bash
+docker pull ghcr.io/openfactory/agentbox:latest
+docker tag ghcr.io/openfactory/agentbox:latest agentbox   # what docker-compose.yml expects
+```
+
+The package is public, no auth needed. The IntelliJ variant is not published (licensing) — build it locally with `just build-idea`.
+
 ## Run
 
 Either call the launcher directly, or go through docker compose:
