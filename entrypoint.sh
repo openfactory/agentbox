@@ -55,6 +55,28 @@ if [[ "${1:-}" == *"remote-dev-server"* ]]; then
 
     # Start sshd so JetBrains Gateway can connect via the SSH link.
     /usr/sbin/sshd
+
+    cat <<'EOF'
+
+────────────────────────────────────────────────────────────────────────
+  IntelliJ remote-dev is starting. To connect from the host:
+
+    Standalone JetBrains Gateway:
+      Open the "jetbrains-gateway://..." link printed below, or paste it
+      into Gateway's "Connect via Link" dialog.
+
+    Full IntelliJ install (the gateway:// link does NOT work there):
+      File → Remote Development → SSH Connection, then enter:
+        Host:     localhost
+        Port:     2222
+        Username: claude
+        Auth:     your host SSH key
+        Project:  /work
+
+  Stop the session: disconnect the client, then Ctrl-C here.
+────────────────────────────────────────────────────────────────────────
+
+EOF
 fi
 
 # If Docker socket is mounted, ensure claude can access it.
