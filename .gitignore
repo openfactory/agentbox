@@ -2,3 +2,5 @@
 .secrets
 node_modules/
 .claude/settings.local.json
+dist/
+.idea-server-cache/

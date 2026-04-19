@@ -17,6 +17,8 @@ services:
       - ./pi-ext:/home/claude/pi-ext
       # My own pi-coding-agent extensions (editable)
       - ./src:/home/claude/src
+      # Docker socket — enables docker commands inside the container (DooD)
+      - /var/run/docker.sock:/var/run/docker.sock
     env_file:
       # Project-level secrets (API keys etc.) — always loaded if present
       - path: .secrets
@@ -27,6 +29,7 @@ services:
     environment:
       - LOCAL_UID=${LOCAL_UID:-1000}
       - LOCAL_GID=${LOCAL_GID:-1000}
+      - HOST_WORK_DIR=${WORK_DIR:-.}
     dns_search: "lan"  # suppress inherited host search domains; allow short names (pve → pve.lan)
     extra_hosts:
       # .lan hostnames are resolved via mDNS on the host but Docker's DNS
